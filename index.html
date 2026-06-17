@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Alat Peraga 3D Sel Elektrolisis - David Yulian Hutapea</title>
+  <style>
+    :root {
+      --bg-space: #060a13;
+      --panel-dark: rgba(11, 22, 44, 0.95);
+      --neon-cyan: #00f2fe;
+      --electric-blue: #0066ff;
+      --glowing-gold: #ffcc00;
+      --laser-green: #10b981;
+      --hot-red: #ef4444;
+      --text-main: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+
+    body {
+      background-color: var(--bg-space);
+      background-image: radial-gradient(circle at 50% 50%, #0d1f42 0%, #060a13 100%);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Ukuran Kaku Sesuai Ketentuan Dokumen Modular Kemenndikdasmen: 916px x 516px */
+    .dashboard-container {
+      width: 916px;
+      height: 516px;
+      background: rgba(10, 20, 38, 0.3);
+      border: 3px solid var(--electric-blue);
+      border-radius: 16px;
+      box-shadow: 0 0 40px rgba(0, 102, 255, 0.4);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Top Navigation Header */
+    .app-header {
+      background: rgba(5, 12, 26, 0.95);
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--neon-cyan);
+      height: 52px;
+    }
+
+    .meta-identity h1 { font-size: 15px; text-transform: uppercase; color: #fff; text-shadow: 0 0 8px var(--neon-cyan); }
+    .meta-identity p { font-size: 10px; color: #94a3b8; }
+
+    /* Workspace Layout Split */
+    .workspace-split {
+      display: flex;
+      flex: 1;
+      height: calc(100% - 52px);
+    }
+
+    /* Kompartemen Kiri: Tab Teori dan Panduan */
+    .materi-panel {
+      flex: 1.1;
+      border-right: 2px solid rgba(0, 242, 254, 0.15);
+      display: flex;
+      flex-direction: column;
+      background: rgba(9, 17, 32, 0.75);
+    }
+
+    .tabs-nav {
+      display: flex;
+      background: #050b14;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .tab-btn {
+      flex: 1; background: transparent; border: none; padding: 11px;
+      color: #94a3b8; font-size: 11px; font-weight: bold; cursor: pointer; transition: 0.2s;
+    }
+
+    .tab-btn:hover, .tab-btn.active {
+      color: var(--neon-cyan); background: rgba(0, 242, 254, 0.08);
+      border-bottom: 2px solid var(--neon-cyan);
+    }
+
+    .viewport-content { flex: 1; padding: 15px 20px; overflow-y: auto; font-size: 12.5px; line-height: 1.5; }
+    .pane-view { display: none; }
+    .pane-view.active { display: block; }
+
+    /* Kompartemen Kanan: Jendela Utama Alat Peraga 3D Engine */
+    .peraga-3d-panel {
+      flex: 0.9;
+      background: #040810;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Lingkungan Ruang Simulasi 3D Dimensi */
+    .stage-3d-environment {
+      flex: 1;
+      background: radial-gradient(circle at 50% 50%, #0c1a35 0%, #03060c 100%);
+      border: 2px solid #1e293b;
+      border-radius: 12px;
+      position: relative;
+      perspective: 800px; /* Membuat efek kedalaman ruang 3D */
+      overflow: hidden;
+    }
+
+    /* Konstruksi Komponen Sel Kimia Menggunakan CSS 3D Perspektif */
+    .beaker-3d-model {
+      position: absolute;
+      bottom: 40px; left: 50%;
+      transform: translateX(-50%) rotateX(15px);
+      width: 170px; height: 160px;
+      border: 3px solid rgba(255,255,255,0.65);
+      border-top: none; border-radius: 0 0 20px 20px;
+      background: linear-gradient(to bottom, rgba(0,102,255,0.05), rgba(0,242,254,0.15));
+      box-shadow: inset 0 -10px 30px rgba(0,242,254,0.2), 0 10px 20px rgba(0,0,0,0.5);
+    }
+
+    .liquid-electrolyte {
+      position: absolute;
+      bottom: 0; left: 0; width: 100%; height: 75%;
+      background: linear-gradient(180deg, rgba(0,183,255,0.3) 0%, rgba(0,68,255,0.5) 100%);
+      border-radius: 0 0 16px 16px;
+    }
+
+    /* Elektroda Logam */
+    .electrode { position: absolute; top: -20px; width: 16px; height: 130px; border-radius: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
+    .electrode.katoda { left: 35px; background: linear-gradient(to right, #4a5568, #718096); border: 1px solid #a0aec0; }
+    .electrode.anoda { right: 35px; background: linear-gradient(to right, #92400e, #b45309); border: 1px solid #d97706; }
+
+    /* Komponen Power Supply */
+    .power-supply-box {
+      position: absolute; top: 15px; left: 50%; transform: translateX(-50%);
+      width: 80px; height: 40px; background: #111827; border: 2px solid var(--electric-blue);
+      border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+
+    .power-screen { font-family: monospace; font-size: 11px; font-weight: bold; color: var(--hot-red); }
+    .power-screen.on { color: var(--laser-green); text-shadow: 0 0 6px var(--laser-green); }
+
+    /* Kabel Konektor */
+    .wire { position: absolute; height: 2px; background: #475569; }
+
+    /* Efek Garis & Anotasi Lingkaran Penunjuk Objek (Wajib Sesuai Panduan) */
+    .annotation-pointer {
+      position: absolute; display: flex; align-items: center; gap: 8px; z-index: 10;
+    }
+    .annotation-dot {
+      width: 10px; height: 10px; background: var(--neon-cyan); border-radius: 50%;
+      box-shadow: 0 0 10px var(--neon-cyan); animation: pulse 1.5s infinite;
+    }
+    .annotation-line { height: 1px; background: var(--neon-cyan); width: 40px; }
+    .annotation-text {
+      background: rgba(5,10,25,0.9); border: 1px solid var(--electric-blue);
+      padding: 4px 8px; border-radius: 4px; font-size: 9.5px; max-width: 110px; color: #fff;
+    }
+
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); opacity: 0.7; } }
+
+    /* Partikel Gas Gelembung */
+    .gas-bubble {
+      position: absolute; background: rgba(255,255,255,0.6); border-radius: 50%;
+      bottom: 20px; animation: rise Up 1.5s infinite linear; opacity: 0;
+    }
+    @keyframes riseUp {
+      0% { transform: translateY(0) scale(0.5); opacity: 0; }
+      50% { opacity: 1; }
+      100% { transform: translateY(-70px) scale(1.2); opacity: 0; }
+    }
+
+    /* Kuis Desain UI */
+    .quiz-container { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+    .quiz-row {
+      background: rgba(255,255,255,0.03); border: 1px solid #2d3748; padding: 7px 12px;
+      border-radius: 6px; cursor: pointer; font-size: 11px; transition: 0.2s;
+    }
+    .quiz-row:hover { border-color: var(--neon-cyan); background: rgba(0,242,254,0.03); }
+    .quiz-row.true-ans { background: var(--laser-green) !important; color: #fff; font-weight: bold; }
+    .quiz-row.wrong-ans { background: var(--hot-red) !important; color: #fff; }
+
+    /* Penyetelan Tipografi */
+    h2 { color: var(--neon-cyan); font-size: 16px; margin-bottom: 8px; text-transform: uppercase; border-bottom: 1px solid rgba(0,242,254,0.2); padding-bottom: 3px; }
+    h3 { color: var(--glowing-gold); font-size: 12.5px; margin-top: 6px; }
+    .highlight-frame { background: rgba(0, 242, 254, 0.05); border-left: 3px solid var(--neon-cyan); padding: 8px; border-radius: 4px; margin-top: 8px; }
+    .btn-action {
+      background: transparent; border: 1px solid var(--neon-cyan); color: var(--neon-cyan);
+      padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: bold; cursor: pointer;
+    }
+    .btn-action:hover { background: var(--neon-cyan); color: #000; box-shadow: 0 0 10px var(--neon-cyan); }
+  </style>
+</head>
+<body>
+
+  <div class="dashboard-container">
+    
+    <!-- Header Aplikasi -->
+    <header class="app-header">
+      <div class="meta-identity">
+        <h1>Alat Peraga 3D: Sel Elektrolisis Larutan $CuSO_4$</h1>
+        <p>Eksperimen Elektrokimia Fase F | Penyusun: David Yulian Hutapea, S.Pd. (SMA Negeri 31 Jakarta)</p>
+      </div>
+      <div style="font-size: 9.5px; background: var(--electric-blue); padding: 4px 12px; border-radius: 15px; font-weight: bold;">
+        PROYEK ALAT PERAGA DIGITAL
+      </div>
+    </header>
+
+    <!-- Workspace Utama -->
+    <div class="workspace-split">
+      
+      <!-- Sisi Kiri: Panel Materi Pembelajaran Bercabang Tab -->
+      <section class="materi-panel">
+        <nav class="tabs-nav">
+          <button class="tab-trigger active" onclick="switchPane(this, 'tujuan')">🎯 TUJUAN</button>
+          <button class="tab-trigger" onclick="switchPane(this, 'teori')">💡 TEORI</button>
+          <button class="tab-trigger" onclick="switchPane(this, 'prosedur')">🛠️ PROSEDUR</button>
+          <button class="tab-trigger" onclick="switchPane(this, 'evaluasi')">📝 EVALUASI</button>
+        </nav>
+
+        <div class="viewport-content">
+          <!-- Tab 1: Tujuan -->
+          <div class="pane-view active" id="pane-tujuan">
+            <h3>Capaian Pembelajaran</h3>
+            <p>Melalui eksplorasi mandiri menggunakan media peraga digital interaktif ini, murid kelas XII diharapkan mampu:</p>
+            <ul style="margin-top: 5px; margin-left: 15px;">
+              <li>Menjelaskan konsep dasar sel elektrokimia dan penerapannya dalam kehidupan sehari-hari (industri penyepuhan).</li>
+              <li>Menerapkan prinsip persamaan reaksi oksidasi dan reduksi pada kutub elektroda.</li>
+            </ul>
+          </div>
+
+          <!-- Tab 2: Teori -->
+          <div class="pane-view" id="pane-teori">
+            <h3>Prinsip Sel Elektrolisis</h3>
+            <p>Sel elektrolisis memompa arus listrik DC untuk menjalankan reaksi kimia tidak spontan.</p>
+            <div class="highlight-frame">
+              <strong>Aturan Reaksi Larutan CuSO₄:</strong><br>
+              • Katoda (-): $Cu^{2+}(aq) + 2e^- \rightarrow Cu(s)$ (Pengendapan Tembaga)<br>
+              • Anoda (+): $Cu(s) \rightarrow Cu^{2+}(aq) + 2e^-$ (Oksidasi Tembaga)
+            </div>
+          </div>
+
+          <!-- Tab 3: Prosedur -->
+          <div class="pane-view" id="pane-prosedur">
+            <h3>Langkah Kerja Praktikum Digital</h3>
+            <ol style="margin-left: 15px; line-height: 1.8;">
+              <li>Amati letak komponen Katoda dan Anoda pada jendela maket 3D sebelah kanan.</li>
+              <li>Klik tombol <strong>"Nyalakan Catu Daya"</strong> untuk memulai aliran listrik sirkuit.</li>
+              <li>Analisis keterkaitan arah panah elektron dengan pembentukan gelembung gas makro.</li>
+            </ol>
+          </div>
+
+          <!-- Tab 4: Evaluasi 5 Opsi Opsi Pilihan -->
+          <div class="pane-view" id="pane-evaluasi">
+            <h3>Uji Kompetensi Mandiri</h3>
+            <p style="font-weight: 500; margin-bottom: 5px;">Apakah fungsi utama dari larutan CuSO₄ dalam sistem alat peraga elektrolisis tersebut?</p>
+            <div class="quiz-container">
+              <div class="quiz-row" onclick="runCheck(this, false)">A. Sebagai isolator penahan laju arus listrik</div>
+              <div class="quiz-row" onclick="runCheck(this, false)">B. Mengoksidasi batang tembaga secara spontan</div>
+              <div class="quiz-row" onclick="runCheck(this, true)">C. Menyediakan ion bebas untuk menghantarkan muatan</div>
+              <div class="quiz-row" onclick="runCheck(this, false)">D. Menurunkan suhu komponen elektroda katoda</div>
+              <div class="quiz-row" onclick="runCheck(this, false)">E. Mengubah sirkuit listrik menjadi arus bolak-balik</div>
+            </div>
+            <div id="fbText" style="margin-top: 8px; font-weight: bold; font-size: 11px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sisi Kanan: Jendela Utama Eksklusif Tampilan 3D Sel Elektrolisis -->
+      <section class="peraga-3d-panel">
+        
+        <div class="stage-3d-environment">
+          
+          <!-- Alat Peraga 3D Catu Daya -->
+          <div class="power-supply-box">
+            <span style="color:#94a3b8; font-size:8px; font-weight:bold;">POWER SUPPLY</span>
+            <div class="power-screen" id="displayVolt">0.00 V</div>
+          </div>
+
+          <!-- Kabel Konektor Kiri & Kanan -->
+          <div class="wire" style="top: 35px; left: calc(50% - 100px); width: 62px;"></div>
+          <div class="wire" style="top: 35px; right: calc(50% - 100px); width: 62px;"></div>
+
+          <!-- Model Utama 3D Beaker & Elektroda -->
+          <div class="beaker-3d-model">
+            <div class="liquid-electrolyte">
+              <!-- Wadah Efek Animasi Gelembung Gas Mekanis -->
+              <div id="bubbleZone"></div>
+            </div>
+            <!-- Batang Elektroda 3D -->
+            <div class="electrode katoda"></div>
+            <div class="electrode anoda"></div>
+          </div>
+
+          <!-- SUSUNAN ANOTASI GARIS & LINGKARAN PENUNJUK KOMPONEN (WAJIB TUGAS) -->
+          <!-- Anotasi 1: Katoda -->
+          <div class="annotation-pointer" style="top: 180px; left: 20px;">
+            <div class="annotation-text"><strong>Katoda (-)</strong><br>Tempat reduksi kation $Cu^{2+}$</div>
+            <div class="annotation-line"></div>
+            <div class="annotation-dot"></div>
+          </div>
+
+          <!-- Anotasi 2: Anoda -->
+          <div class="annotation-pointer" style="top: 180px; right: 20px; flex-direction: row-reverse;">
+            <div class="annotation-text"><strong>Anoda (+)</strong><br>Tempat oksidasi logam Cu</div>
+            <div class="annotation-line"></div>
+            <div class="annotation-dot"></div>
+          </div>
+
+          <!-- Anotasi 3: Larutan Elektrolit -->
+          <div class="annotation-pointer" style="bottom: 50px; left: 25px;">
+            <div class="annotation-text"><strong>Elektrolit</strong><br>Larutan $CuSO_4$ pembawa ion</div>
+            <div class="annotation-line" style="width: 55px; transform: rotate(-15deg);"></div>
+            <div class="annotation-dot"></div>
+          </div>
+
+        </div>
+
+        <!-- Kendali Operasional Alat Peraga -->
+        <div class="control-bar">
+          <!-- Tombol Audio Simulasi Penjelasan Materi -->
+          <button class="btn-action" style="border-color: var(--glowing-gold); color: var(--glowing-gold);" onclick="triggerAudioNarration()">🔊 PUTAR AUDIO PENJELASAN</button>
+          <button class="btn-action" id="mainSwitch" onclick="toggleElectrolysis()">NYALAKAN CATU DAYA</button>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    // Mekanisme Kontrol Navigasi Tab Kiri
+    function switchPane(element, paneId) {
+      document.querySelectorAll('.tab-trigger').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.pane-view').forEach(p => p.classList.remove('active'));
+      element.classList.add('active');
+      document.getElementById(`pane-${paneId}`).classList.add('active');
+    }
+
+    // Penilaian Kuis Interaktif
+    function runCheck(element, isCorrect) {
+      const rows = element.parentElement.querySelectorAll('.quiz-row');
+      rows.forEach(r => r.className = 'quiz-row');
+      const fb = document.getElementById('fbText');
+      if (isCorrect) {
+        element.classList.add('true-ans');
+        fb.innerText = "🎯 Luar Biasa Benar! Ion-ion bebas hasil ionisasi CuSO₄ mengalirkan arus listrik dalam larutan.";
+        fb.style.color = "var(--laser-green)";
+        playAudioTone(600, 0.3); // Nada Sukses
+      } else {
+        element.classList.add('wrong-ans');
+        fb.innerText = "❌ Kurang Tepat. Ingat kembali definisi larutan elektrolit Fase F!";
+        fb.style.color = "var(--hot-red)";
+        playAudioTone(150, 0.3); // Nada Keliru
+      }
+    }
+
+    // Aktivasi Sistem Alat Peraga 3D & Efek Gelembung Gas
+    let isSystemRunning = false;
+    let bubbleTimerInterval = null;
+
+    function toggleElectrolysis() {
+      isSystemRunning = !isSystemRunning;
+      const display = document.getElementById('displayVolt');
+      const btn = document.getElementById('mainSwitch');
+      const zone = document.getElementById('bubbleZone');
+
+      if (isSystemRunning) {
+        display.innerText = "2.50 V";
+        display.classList.add('on');
+        btn.innerText = "MATIKAN CATU DAYA";
+        btn.style.background = "var(--hot-red)";
+        btn.style.color = "#fff";
+        playAudioTone(440, 0.1);
+
+        // Generator Produksi Efek Gelembung Gas Dinamis di Elektroda Anoda
+        bubbleTimerInterval = setInterval(() => {
+          let b = document.createElement('div');
+          b.className = 'gas-bubble';
+          b.style.right = '42px'; // Berpusat di poros Anoda (+)
+          b.style.width = (Math.random() * 5 + 3) + 'px';
+          b.style.height = b.style.width;
+          b.style.left = (Math.random() * 20 + 110) + 'px';
+          zone.appendChild(b);
+          setTimeout(() => b.remove(), 1500);
+        }, 150);
+
+      } else {
+        display.innerText = "0.00 V";
+        display.classList.remove('on');
+        btn.innerText = "NYALAKAN CATU DAYA";
+        btn.style.background = "transparent";
+        btn.style.color = "var(--neon-cyan)";
+        clearInterval(bubbleTimerInterval);
+        zone.innerHTML = '';
+        playAudioTone(220, 0.1);
+      }
+    }
+
+    // Sintesis Frekuensi Audio Tanpa Menggunakan Berkas Eksternal (.mp3)
+    let soundEngine = null;
+    function initSoundEngine() {
+      if (!soundEngine) soundEngine = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    function playAudioTone(freq, duration) {
+      initSoundEngine();
+      if (!soundEngine) return;
+      let osc = soundEngine.createOscillator();
+      let gain = soundEngine.createGain();
+      osc.connect(gain);
+      gain.connect(soundEngine.destination);
+      osc.frequency.setValueAtTime(freq, soundEngine.currentTime);
+      gain.gain.setValueAtTime(0.08, soundEngine.currentTime);
+      osc.start();
+      gain.gain.exponentialRampToValueAtTime(0.001, soundEngine.currentTime + duration);
+      osc.stop(soundEngine.currentTime + duration);
+    }
+
+    // Simulasi Narasi Audio Berkelanjutan Sesuai Instruksi Tugas
+    function triggerAudioNarration() {
+      initSoundEngine();
+      playAudioTone(329.63, 0.2); // E4
+      setTimeout(() => playAudioTone(392.00, 0.2), 150); // G4
+      setTimeout(() => playAudioTone(523.25, 0.4), 300); // C5
+      alert("🔊 [Audio Narasi Berjalan]: 'Halo murid-murid Fase F, ini adalah alat peraga sel elektrolisis larutan tembaga(II) sulfat. Saat catu daya aktif, elektron mengalir memicu reaksi reduksi kation di katoda!'");
+    }
+  </script>
+</body>
+</html>
